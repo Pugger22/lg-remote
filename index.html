@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>LG TV Remote</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LG Remote">
+<meta name="theme-color" content="#14161c">
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23b00020'/%3E%3Crect x='32' y='18' width='36' height='64' rx='10' fill='%23101114'/%3E%3Ccircle cx='50' cy='34' r='6' fill='%23ff5a5f'/%3E%3Ccircle cx='50' cy='54' r='5' fill='%23e8e8ea'/%3E%3Ccircle cx='50' cy='68' r='5' fill='%23e8e8ea'/%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22LG%20TV%20Remote%22%2C%22short_name%22%3A%22LG%20Remote%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2314161c%22%2C%22theme_color%22%3A%22%2314161c%22%7D">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#101217; --panel:#1a1d24; --panel2:#20242c; --accent:#3fa7ff; --accent2:#2a86e0;
+    --danger:#e23a4e; --ok:#3ecf7e; --warn:#e2b23a; --text:#eef0f3; --muted:#8a93a3;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    overscroll-behavior:none; -webkit-user-select:none;}
+  body{
+    padding: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+    min-height:100vh; display:flex; flex-direction:column; gap:10px;
+  }
+  header{display:flex; align-items:center; justify-content:space-between; padding:4px 4px 0;}
+  h1{font-size:16px; font-weight:600; margin:0;}
+  .status{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--muted); flex:none;}
+  .dot.connecting{background:var(--warn); animation:pulse 1s infinite;}
+  .dot.connected{background:var(--ok);}
+  .dot.error{background:var(--danger);}
+  @keyframes pulse{0%,100%{opacity:1} 50%{opacity:.3}}
+  button.icon{background:none; border:none; color:var(--text); font-size:20px; padding:6px; line-height:1;}
+
+  #settings{background:var(--panel); border-radius:var(--radius); padding:14px; display:none; flex-direction:column; gap:10px;}
+  #settings.open{display:flex;}
+  #settings label{font-size:12px; color:var(--muted);}
+  #settings input[type=text]{width:100%; padding:12px; border-radius:10px; border:1px solid #333; background:var(--panel2); color:var(--text); font-size:16px;}
+  .row{display:flex; gap:8px;}
+  .row > *{flex:1;}
+  .btn{background:var(--panel2); border:none; color:var(--text); border-radius:10px; padding:12px; font-size:14px; font-weight:600;}
+  .btn.primary{background:var(--accent2); color:#fff;}
+  .btn.ghost{background:transparent; border:1px solid #333; color:var(--muted); font-weight:500;}
+  #log{width:100%; height:80px; resize:none; background:#0b0c10; color:#9fd0ff; font:11px/1.4 ui-monospace,Menlo,Consolas,monospace; border:1px solid #2a2e38; border-radius:8px; padding:6px;}
+  .hint{font-size:12px; color:var(--muted); line-height:1.5;}
+  .hint a{color:var(--accent);}
+
+  #remote{flex:1; display:flex; flex-direction:column; gap:10px; opacity:1; transition:opacity .2s;}
+  #remote.disabled{opacity:.45; pointer-events:none;}
+
+  .panel{background:var(--panel); border-radius:var(--radius); padding:12px;}
+  .toprow{display:flex; gap:10px;}
+  .circle-btn{width:54px; height:54px; border-radius:50%; border:none; display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--panel2); color:var(--text); flex:none;}
+  .circle-btn.power{background:var(--danger); color:#fff;}
+  .pill-input{flex:1; display:flex; align-items:center; justify-content:center; gap:14px; background:var(--panel2); border-radius:27px;}
+  .pill-input button{background:none; border:none; color:var(--text); font-size:18px; padding:10px 16px; font-weight:700;}
+
+  .dpad-wrap{display:flex; justify-content:center; padding:6px 0;}
+  .trackpad{touch-action:none; width:100%; max-width:300px; aspect-ratio:1.9; background:var(--panel2); border-radius:18px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; text-align:center; padding:10px;}
+
+  .dpad{position:relative; width:220px; height:220px; margin:10px auto 4px; border-radius:50%; background:var(--panel2);}
+  .dpad button{position:absolute; background:none; border:none; color:var(--text); font-size:22px; width:72px; height:72px; display:flex; align-items:center; justify-content:center;}
+  .dpad .up{top:0; left:50%; transform:translateX(-50%);}
+  .dpad .down{bottom:0; left:50%; transform:translateX(-50%);}
+  .dpad .left{left:0; top:50%; transform:translateY(-50%);}
+  .dpad .right{right:0; top:50%; transform:translateY(-50%);}
+  .dpad .ok{top:50%; left:50%; transform:translate(-50%,-50%); width:84px; height:84px; border-radius:50%; background:var(--accent2); color:#fff; font-weight:700; font-size:14px;}
+
+  .homeback{display:flex; justify-content:center; gap:30px; margin-top:4px;}
+  .homeback button{background:none; border:none; color:var(--muted); font-size:13px; font-weight:600; padding:8px 14px;}
+
+  .mediarow, .colorrow, .inputrow{display:flex; gap:8px;}
+  .mediarow button, .colorrow button, .inputrow button{flex:1; background:var(--panel2); border:none; color:var(--text); border-radius:10px; padding:12px 4px; font-size:16px;}
+  .colorrow button.red{background:#c0392b;} .colorrow button.green{background:#27ae60;}
+  .colorrow button.yellow{background:#d4ac0d; color:#101217;} .colorrow button.blue{background:#2060c0;}
+  .inputrow button{font-size:12px; font-weight:700;}
+
+  #numpad{display:none; grid-template-columns:repeat(3,1fr); gap:8px;}
+  #numpad.open{display:grid;}
+  #numpad button{background:var(--panel2); border:none; color:var(--text); border-radius:10px; padding:14px; font-size:18px; font-weight:600;}
+
+  .section-title{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:2px 0 6px 2px;}
+  footer{font-size:11px; color:var(--muted); text-align:center; padding:4px 10px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LG TV Remote</h1>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <div class="status"><span id="dot" class="dot"></span><span id="statusText">Not set up</span></div>
+    <button class="icon" id="gearBtn" aria-label="Settings">⚙️</button>
+  </div>
+</header>
+
+<div id="settings">
+  <div>
+    <label for="ipInput">TV IP address (Settings → Network on the TV)</label>
+    <input id="ipInput" type="text" inputmode="decimal" placeholder="e.g. 192.168.1.42" autocapitalize="off" autocorrect="off" spellcheck="false">
+  </div>
+  <div class="row">
+    <button class="btn primary" id="connectBtn">Connect / Pair</button>
+    <button class="btn ghost" id="forgetBtn">Forget pairing</button>
+  </div>
+  <div class="hint">
+    On first connect the TV shows an on-screen prompt — select <b>Allow</b> with the real remote. After that this page reconnects automatically using the saved key.<br><br>
+    If it can't connect, this TV may require the encrypted port. Open
+    <a href="#" id="trustLink">the TV's secure port</a> once in this browser and accept the security warning ("Advanced" → "Proceed"), then press Connect again.
+  </div>
+  <textarea id="log" readonly></textarea>
+</div>
+
+<div id="remote" class="disabled">
+
+  <div class="panel toprow">
+    <button class="circle-btn power" id="powerBtn" title="Power off">⏻</button>
+    <div class="pill-input">
+      <button id="volDown">－</button>
+      <span style="font-size:12px; color:var(--muted);">VOL</span>
+      <button id="volUp">＋</button>
+    </div>
+    <button class="circle-btn" id="muteBtn" title="Mute">🔇</button>
+  </div>
+
+  <div class="panel toprow">
+    <div class="pill-input">
+      <button id="chDown">－</button>
+      <span style="font-size:12px; color:var(--muted);">CH</span>
+      <button id="chUp">＋</button>
+    </div>
+    <button class="circle-btn" id="infoBtn" title="Info">ⓘ</button>
+  </div>
+
+  <div class="panel">
+    <div class="dpad-wrap">
+      <div class="trackpad" id="trackpad">Swipe here to move the on-screen pointer • tap to select</div>
+    </div>
+    <div class="dpad">
+      <button class="up" data-btn="UP">▲</button>
+      <button class="down" data-btn="DOWN">▼</button>
+      <button class="left" data-btn="LEFT">◀</button>
+      <button class="right" data-btn="RIGHT">▶</button>
+      <button class="ok" data-btn="ENTER">OK</button>
+    </div>
+    <div class="homeback">
+      <button data-btn="BACK">↩ Back</button>
+      <button data-btn="HOME">⌂ Home</button>
+      <button data-btn="EXIT">✕ Exit</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">Media</div>
+    <div class="mediarow">
+      <button id="mRewind">⏪</button>
+      <button id="mPlay">▶</button>
+      <button id="mPause">⏸</button>
+      <button id="mFF">⏩</button>
+      <button id="mStop">⏹</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">Colour keys</div>
+    <div class="colorrow">
+      <button class="red" data-btn="RED"> </button>
+      <button class="green" data-btn="GREEN"> </button>
+      <button class="yellow" data-btn="YELLOW"> </button>
+      <button class="blue" data-btn="BLUE"> </button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">Input</div>
+    <div class="inputrow">
+      <button data-app="com.webos.app.hdmi1">HDMI1</button>
+      <button data-app="com.webos.app.hdmi2">HDMI2</button>
+      <button data-app="com.webos.app.hdmi3">HDMI3</button>
+      <button data-app="com.webos.app.hdmi4">HDMI4</button>
+      <button data-app="com.webos.app.livetv">TV</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="align-items:center;">
+      <div class="section-title" style="margin:0;">Numbers</div>
+      <button class="btn ghost" id="numToggle" style="flex:none; padding:6px 14px;">123</button>
+      <button class="btn ghost" id="menuBtn" style="flex:none; padding:6px 14px;">☰ Menu</button>
+    </div>
+    <div id="numpad" style="margin-top:10px;">
+      <button data-btn="1">1</button><button data-btn="2">2</button><button data-btn="3">3</button>
+      <button data-btn="4">4</button><button data-btn="5">5</button><button data-btn="6">6</button>
+      <button data-btn="7">7</button><button data-btn="8">8</button><button data-btn="9">9</button>
+      <button data-btn="0">0</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>Power-on from fully off isn't possible from a web page (no Wake-on-LAN in browsers) — use the TV's own remote, the LG ThinQ app, or a smart plug to turn it on.</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var logBox = $('log');
+  function log(msg){
+    var t = new Date().toLocaleTimeString();
+    logBox.value += '['+t+'] '+msg+'\n';
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  var state = {
+    ip: localStorage.getItem('lgtv_ip') || '',
+    key: localStorage.getItem('lgtv_key') || null,
+    ws: null,
+    pointerWs: null,
+    pointerWanted: false,
+    connected: false,
+    cmdCounter: 0,
+    keepalive: null
+  };
+
+  var MANIFEST = {
+    manifestVersion: 1,
+    appVersion: "1.1",
+    permissions: [
+      "LAUNCH","LAUNCH_WEBAPP","APP_TO_APP","CLOSE",
+      "CONTROL_AUDIO","CONTROL_DISPLAY","CONTROL_INPUT_JOYSTICK",
+      "CONTROL_INPUT_MEDIA_PLAYBACK","CONTROL_INPUT_TV","CONTROL_POWER",
+      "READ_APP_STATUS","READ_CURRENT_CHANNEL","READ_INPUT_DEVICE_LIST",
+      "READ_NETWORK_STATE","READ_RUNNING_APPS","READ_TV_CHANNEL_LIST",
+      "WRITE_NOTIFICATION_TOAST","READ_POWER_STATE","READ_COUNTRY_INFO"
+    ]
+  };
+
+  function setStatus(kind, text){
+    $('dot').className = 'dot ' + kind;
+    $('statusText').textContent = text;
+    if (kind === 'connected'){
+      $('remote').classList.remove('disabled');
+    } else {
+      $('remote').classList.add('disabled');
+    }
+  }
+
+  function saveIp(ip){ state.ip = ip; localStorage.setItem('lgtv_ip', ip); }
+  function saveKey(key){ state.key = key; localStorage.setItem('lgtv_key', key); }
+  function forgetKey(){ state.key = null; localStorage.removeItem('lgtv_key'); }
+
+  // ---- main connection ----
+  var attemptToken = 0;
+
+  function connect(){
+    if (!state.ip){ openSettings(); return; }
+    attemptToken++;
+    var myToken = attemptToken;
+    setStatus('connecting', 'Connecting…');
+    closeSocket();
+    if (location.protocol === 'https:'){
+      // https pages may only open wss:// sockets
+      tryScheme(myToken, 'wss', 3001, function(){
+        if (myToken !== attemptToken) return;
+        setStatus('error', 'Could not reach the TV');
+        log('wss:3001 failed. Tap "the TV’s secure port" link in Settings, accept the warning, come back and press Connect again.');
+      });
+      return;
+    }
+    tryScheme(myToken, 'ws', 3000, function(){
+      tryScheme(myToken, 'wss', 3001, function(){
+        if (myToken !== attemptToken) return;
+        setStatus('error', 'Could not reach the TV');
+        log('Both ws:3000 and wss:3001 failed. If this TV needs the encrypted port, open the "TV’s secure port" link in Settings first.');
+      });
+    });
+  }
+
+  function tryScheme(myToken, scheme, port, onFail){
+    if (myToken !== attemptToken) return;
+    var url = scheme + '://' + state.ip + ':' + port;
+    log('Trying ' + url);
+    var ws;
+    try { ws = new WebSocket(url); } catch(e){
+      if (e && e.name === 'SecurityError'){
+        attemptToken++;
+        setStatus('error', 'Blocked by this viewer');
+        log('Blocked: this page is open somewhere that forbids connections to the TV (e.g. inside the Claude app or a file preview). Open it from its web address in Safari instead.');
+        return;
+      }
+      log('Could not open ' + url + ': ' + e.message); onFail(); return;
+    }
+    var settled = false;
+    var timer = setTimeout(function(){
+      if (!settled){ settled = true; try{ws.close();}catch(e){} onFail(); }
+    }, 4000);
+
+    ws.onopen = function(){
+      if (myToken !== attemptToken) { try{ws.close();}catch(e){} return; }
+      log('Socket open on ' + scheme + ':' + port + ', registering…');
+      register(ws);
+    };
+    ws.onerror = function(){
+      if (!settled){ settled = true; clearTimeout(timer); onFail(); }
+    };
+    ws.onclose = function(){
+      if (!settled){ settled = true; clearTimeout(timer); onFail(); return; }
+      if (myToken !== attemptToken) return;
+      state.connected = false;
+      setStatus('error', 'Disconnected');
+      stopKeepalive();
+      log('Connection closed.');
+    };
+    ws.onmessage = function(ev){
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch(e){ return; }
+      handleMessage(myToken, ws, msg, function(){
+        if (!settled){ settled = true; clearTimeout(timer); }
+      });
+    };
+  }
+
+  function register(ws, withoutKey){
+    var payload = {
+      forcePairing: false,
+      pairingType: "PROMPT",
+      manifest: MANIFEST
+    };
+    if (state.key && !withoutKey) payload['client-key'] = state.key;
+    send(ws, { type:'register', id:'register_0', payload: payload });
+  }
+
+  function handleMessage(myToken, ws, msg, markSettled){
+    if (msg.id === 'register_0'){
+      if (msg.type === 'response' && msg.payload && msg.payload.pairingType === 'PROMPT'){
+        setStatus('connecting', 'Check your TV screen and select Allow…');
+        log('Waiting for you to accept the pairing prompt on the TV.');
+        return;
+      }
+      if (msg.type === 'registered'){
+        markSettled();
+        if (myToken !== attemptToken) { try{ws.close();}catch(e){} return; }
+        state.ws = ws;
+        state.connected = true;
+        if (msg.payload && msg.payload['client-key']) saveKey(msg.payload['client-key']);
+        setStatus('connected', 'Connected');
+        log('Paired and connected.');
+        startKeepalive();
+        return;
+      }
+      if (msg.type === 'error'){
+        log('Register error: ' + (msg.error || JSON.stringify(msg)));
+        if (state.key){
+          log('Stored key rejected, retrying as a fresh pairing…');
+          forgetKey();
+          register(ws, true);
+          return;
+        }
+        markSettled();
+        try{ws.close();}catch(e){}
+        return;
+      }
+      return;
+    }
+
+    if (msg.id === 'pointer_req'){
+      if (msg.type === 'response' && msg.payload && msg.payload.socketPath){
+        openPointerSocket(msg.payload.socketPath);
+      }
+      return;
+    }
+  }
+
+  function closeSocket(){
+    state.pointerQueue = []; state.pointerPending = false;
+    if (state.ws){ try{ state.ws.onclose=null; state.ws.close(); }catch(e){} }
+    state.ws = null; state.connected = false; stopKeepalive();
+    if (state.pointerWs){ try{ state.pointerWs.close(); }catch(e){} state.pointerWs = null; }
+  }
+
+  function send(ws, obj){
+    try { ws.send(JSON.stringify(obj)); } catch(e){ log('Send failed: ' + e.message); }
+  }
+
+  function sendCommand(uri, payload){
+    if (!state.ws || !state.connected){ log('Not connected.'); return; }
+    var id = 'cmd_' + (state.cmdCounter++);
+    send(state.ws, { type:'request', id:id, uri:uri, payload: payload || {} });
+  }
+
+  function startKeepalive(){
+    stopKeepalive();
+    state.keepalive = setInterval(function(){
+      if (state.ws && state.connected){
+        send(state.ws, { type:'request', id:'ka_'+(state.cmdCounter++), uri:'ssap://system/getSystemInfo', payload:{} });
+      }
+    }, 20000);
+  }
+  function stopKeepalive(){ if (state.keepalive){ clearInterval(state.keepalive); state.keepalive = null; } }
+
+  // ---- pointer socket (d-pad / cursor / colour / number buttons) ----
+  state.pointerQueue = [];
+  state.pointerPending = false;
+  function ensurePointerSocket(cb){
+    if (state.pointerWs && state.pointerWs.readyState === WebSocket.OPEN){ cb(state.pointerWs); return; }
+    if (!state.ws || !state.connected){ log('Not connected.'); return; }
+    state.pointerQueue.push(cb);
+    if (state.pointerQueue.length > 50) state.pointerQueue.shift();
+    if (state.pointerPending) return;
+    state.pointerPending = true;
+    setTimeout(function(){ state.pointerPending = false; }, 5000);
+    send(state.ws, { type:'request', id:'pointer_req', uri:'ssap://com.webos.service.networkinput/getPointerInputSocket', payload:{} });
+  }
+
+  function openPointerSocket(url){
+    try {
+      var sock = new WebSocket(url);
+      sock.onopen = function(){
+        state.pointerWs = sock;
+        state.pointerPending = false;
+        var q = state.pointerQueue; state.pointerQueue = [];
+        q.forEach(function(fn){ try { fn(sock); } catch(e){} });
+      };
+      sock.onerror = function(){ state.pointerPending = false; log('Pointer socket error.'); };
+      sock.onclose = function(){ if (state.pointerWs === sock) state.pointerWs = null; };
+    } catch(e){ state.pointerPending = false; log('Could not open pointer socket: ' + e.message); }
+  }
+
+  function sendButton(name){
+    ensurePointerSocket(function(sock){
+      try { sock.send('type:button\nname:' + name + '\n\n'); } catch(e){ log('Button send failed: ' + e.message); }
+    });
+  }
+  function sendClick(){
+    ensurePointerSocket(function(sock){ try { sock.send('type:click\n\n'); } catch(e){} });
+  }
+  function sendMove(dx, dy){
+    ensurePointerSocket(function(sock){ try { sock.send('type:move\ndx:' + dx + '\ndy:' + dy + '\ndown:0\n\n'); } catch(e){} });
+  }
+
+  // ---- UI wiring ----
+  function openSettings(){ $('settings').classList.add('open'); }
+  function closeSettings(){ $('settings').classList.remove('open'); }
+
+  $('gearBtn').addEventListener('click', function(){
+    $('settings').classList.toggle('open');
+  });
+
+  $('ipInput').value = state.ip;
+  $('trustLink').addEventListener('click', function(e){
+    e.preventDefault();
+    var ip = $('ipInput').value.trim() || state.ip;
+    if (!ip){ log('Enter the TV IP first.'); return; }
+    window.open('https://' + ip + ':3001/', '_blank');
+  });
+
+  $('connectBtn').addEventListener('click', function(){
+    var ip = $('ipInput').value.trim();
+    if (!ip){ log('Enter the TV IP address first.'); return; }
+    saveIp(ip);
+    connect();
+  });
+
+  $('forgetBtn').addEventListener('click', function(){
+    forgetKey();
+    closeSocket();
+    setStatus('', 'Pairing forgotten');
+    log('Forgot the saved pairing key. Connect again to re-pair.');
+  });
+
+  document.querySelectorAll('[data-btn]').forEach(function(el){
+    el.addEventListener('click', function(){ sendButton(el.getAttribute('data-btn')); });
+  });
+  document.querySelectorAll('[data-app]').forEach(function(el){
+    el.addEventListener('click', function(){ sendCommand('ssap://system.launcher/launch', { id: el.getAttribute('data-app') }); });
+  });
+
+  $('powerBtn').addEventListener('click', function(){ sendCommand('ssap://system/turnOff'); });
+  $('muteBtn').addEventListener('click', function(){
+    state.muted = !state.muted;
+    sendCommand('ssap://audio/setMute', { mute: state.muted });
+  });
+  $('volUp').addEventListener('click', function(){ sendCommand('ssap://audio/volumeUp'); });
+  $('volDown').addEventListener('click', function(){ sendCommand('ssap://audio/volumeDown'); });
+  $('chUp').addEventListener('click', function(){ sendCommand('ssap://tv/channelUp'); });
+  $('chDown').addEventListener('click', function(){ sendCommand('ssap://tv/channelDown'); });
+  $('infoBtn').addEventListener('click', function(){ sendButton('INFO'); });
+  $('menuBtn').addEventListener('click', function(){ sendButton('MENU'); });
+
+  $('mRewind').addEventListener('click', function(){ sendCommand('ssap://media.controls/rewind'); });
+  $('mPlay').addEventListener('click', function(){ sendCommand('ssap://media.controls/play'); });
+  $('mPause').addEventListener('click', function(){ sendCommand('ssap://media.controls/pause'); });
+  $('mFF').addEventListener('click', function(){ sendCommand('ssap://media.controls/fastForward'); });
+  $('mStop').addEventListener('click', function(){ sendCommand('ssap://media.controls/stop'); });
+
+  $('numToggle').addEventListener('click', function(){ $('numpad').classList.toggle('open'); });
+
+  // trackpad: drag to move pointer, tap to click
+  (function(){
+    var pad = $('trackpad');
+    var last = null, moved = false, downAt = 0;
+    var travel = 0;
+    pad.addEventListener('pointerdown', function(e){
+      last = { x: e.clientX, y: e.clientY }; moved = false; travel = 0; downAt = Date.now();
+      try { pad.setPointerCapture(e.pointerId); } catch(err){}
+      e.preventDefault();
+    });
+    pad.addEventListener('pointermove', function(e){
+      if (!last) return;
+      var dx = e.clientX - last.x, dy = e.clientY - last.y;
+      if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1){
+        travel += Math.abs(dx) + Math.abs(dy);
+        if (travel > 6) moved = true;
+        sendMove(Math.round(dx * 1.6), Math.round(dy * 1.6));
+        last = { x: e.clientX, y: e.clientY };
+      }
+      e.preventDefault();
+    });
+    function end(){
+      if (last && !moved && Date.now() - downAt < 350) sendClick();
+      last = null;
+    }
+    pad.addEventListener('pointerup', end);
+    pad.addEventListener('pointercancel', function(){ last = null; });
+  })();
+
+  // ---- startup ----
+  if (!state.ip){
+    setStatus('', 'Not set up');
+    openSettings();
+  } else {
+    setStatus('connecting', 'Connecting…');
+    connect();
+  }
+})();
+</script>
+</body>
+</html>
